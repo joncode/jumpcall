@@ -141,10 +141,10 @@ public struct MeetMatcher: PlatformMatcher {
                   let window = Int(parts[0]),
                   let tab = Int(parts[1]) else { continue }
             let url = String(parts[2]).trimmingCharacters(in: .whitespaces)
-            guard Self.isMeetingURL(url) else { continue }
+            guard let platform = Self.webCallPlatform(for: url) else { continue }
             return CallHandle(
                 platformID: id,
-                displayName: "Google Meet — \(browser.appName)",
+                displayName: "\(platform) — \(browser.appName)",
                 detail: url,
                 activateBundleID: browser.bundleID,
                 browserID: browser.id,
@@ -172,6 +172,22 @@ public struct MeetMatcher: PlatformMatcher {
         return url.wholeMatch(of: code) != nil || url.wholeMatch(of: lookup) != nil
     }
 
+    /// GoTo Webinar's attendee view: app.gotowebinar.com/unified/index.html
+    /// #/webinar/<id>/attend/<id>. Attendees are usually listen-only, so the
+    /// browser never holds the mic and the URL is the only signal. Register
+    /// and landing pages don't carry /attend/ and must NOT count.
+    public static func isGoToWebinarURL(_ url: String) -> Bool {
+        let attend = /https:\/\/app\.gotowebinar\.com\/unified\/index\.html(\?[^#]*)?#\/webinar\/[0-9]+\/attend\/[0-9]+([\/?].*)?/
+        return url.wholeMatch(of: attend) != nil
+    }
+
+    /// Which web-call platform a tab URL is a live call in, if any.
+    public static func webCallPlatform(for url: String) -> String? {
+        if isMeetingURL(url) { return "Google Meet" }
+        if isGoToWebinarURL(url) { return "GoTo Webinar" }
+        return nil
+    }
+
     static func listScript(for browser: Browser) -> String {
         // Same shape for both dictionaries: Safari and Chromium each expose
         // `URL of tab i of window w`. Output: "window|tab|url" per line.
@@ -185,7 +201,7 @@ public struct MeetMatcher: PlatformMatcher {
         			repeat with ti from 1 to tabCount
         				try
         					set u to URL of tab ti of window wi
-        					if u contains "meet.google.com" then
+        					if u contains "meet.google.com" or u contains "gotowebinar.com" then
         						set out to out & wi & "|" & ti & "|" & u & linefeed
         					end if
         				end try
