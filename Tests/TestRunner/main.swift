@@ -92,6 +92,30 @@ var failed = 0
         expect(!MeetMatcher.isMeetingURL(url), "rejects \(url)")
     }
 
+    let gotoAccepted = [
+        // field report, Safari, Dec 2026 (listen-only attendee: no mic)
+        "https://app.gotowebinar.com/unified/index.html#/webinar/2931087353075600985/attend/1210821147541923676",
+        "https://app.gotowebinar.com/unified/index.html?lang=en#/webinar/1/attend/2",
+        "https://app.gotowebinar.com/unified/index.html#/webinar/1/attend/2/",
+        "https://app.gotowebinar.com/unified/index.html#/webinar/1/attend/2?x=y",
+    ]
+    for url in gotoAccepted {
+        expectEqual(MeetMatcher.webCallPlatform(for: url), "GoTo Webinar", "accepts \(url)")
+    }
+    let gotoRejected = [
+        "https://app.gotowebinar.com/",
+        "https://app.gotowebinar.com/unified/index.html#/webinar/2931087353075600985",
+        "https://register.gotowebinar.com/register/2931087353075600985",
+        "https://app.gotowebinar.com/unified/index.html#/webinar/abc/attend/123",
+        "http://app.gotowebinar.com/unified/index.html#/webinar/1/attend/2",
+        "https://evil.example.com/app.gotowebinar.com/unified/index.html#/webinar/1/attend/2",
+    ]
+    for url in gotoRejected {
+        expect(MeetMatcher.webCallPlatform(for: url) == nil, "rejects \(url)")
+    }
+    expectEqual(MeetMatcher.webCallPlatform(for: "https://meet.google.com/abc-defg-hij"),
+                "Google Meet", "meet URL names Google Meet")
+
     for id in ["safari", "chrome", "brave", "edge", "arc"] {
         expect(Browser.known[id] != nil, "browser registry has \(id)")
     }
